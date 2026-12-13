@@ -29,6 +29,12 @@ insert를 보내기 때문에 Supabase가 통째로 거부한다. 과거에 실�
 
 ---
 
+## 관련 저장소
+
+- `lemon-lists` (공개) — 이 프로젝트
+- `ethiopia-budget` (**비공개**) — 같은 작업 폴더의 다른 앱. 에티오피아 예산 관리용 단일 HTML,
+  데이터는 브라우저 localStorage에만 저장하고 외부 통신 없음. 백업 목적으로만 올려둔 것.
+
 ## 파일
 
 | 파일 | 역할 |
@@ -72,6 +78,30 @@ body                         -- 메모 본문
   `206` 과 `Content-Range: */N` 이 온다 (N = 항목 수)
 
 근본 해결(VPS 크론으로 매일 깨우기)은 **아직 적용 안 됨.** 사용자에게 다시 권할 것.
+적용하려면 VPS에 SSH로 들어가 아래 세 덩어리를 차례로 실행한다.
+
+```bash
+# 1) 깨우는 스크립트
+sudo tee /usr/local/bin/supabase-keepalive.sh > /dev/null <<'SH'
+#!/bin/bash
+KEY="sb_publishable_1IUbpDSIlM_YRiEkmcXhhQ_fC792Aqn"
+URL="https://stbhvcfubdhzwbdzeyvu.supabase.co/rest/v1/todos?select=id&limit=1"
+CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$URL" \
+  -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+echo "$(date '+%F %T') HTTP $CODE" >> /var/log/supabase-keepalive.log
+SH
+sudo chmod +x /usr/local/bin/supabase-keepalive.sh
+
+# 2) 매일 04시 실행 등록
+( sudo crontab -l 2>/dev/null | grep -v supabase-keepalive; \
+  echo "0 4 * * * /usr/local/bin/supabase-keepalive.sh" ) | sudo crontab -
+
+# 3) 즉시 한 번 실행해 확인 (HTTP 200 이면 성공)
+sudo /usr/local/bin/supabase-keepalive.sh && cat /var/log/supabase-keepalive.log
+```
+
+적용 후 2~3주는 지켜볼 것. 로그에 매일 200이 찍히는데도 또 멈추면 다른 방법을 찾아야 한다
+(Supabase가 REST 요청을 활동으로 치는지 확정 확인된 바 없음).
 
 ---
 
