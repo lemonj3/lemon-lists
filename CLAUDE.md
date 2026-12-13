@@ -50,11 +50,22 @@ insert를 보내기 때문에 Supabase가 통째로 거부한다. 과거에 실�
 
 main 에 푸시하면 자동 반영. 휴대폰 PWA도 여기서 설치한 것. **사실상 이쪽이 운영 환경이다.**
 
-**2) VPS — https://heyant3.mycafe24.com** (nginx 1.24.0 / Ubuntu, **수동 반영**)
+**2) VPS — https://heyant3.mycafe24.com** (nginx 1.24.0 / Ubuntu)
 
-- 코드를 고쳐도 **VPS는 자동으로 안 바뀐다.** 손으로 파일을 복사해야 한다.
-  현재 올라간 것은 2026-10-05 복사본(내용은 동일, index.html 이 그 뒤로 안 바뀌어서)
-- 자동 배포는 설정되어 있지 않다
+**2026-12-13부터 깃허브에서 매일 자동 동기화된다.** 손으로 파일을 복사할 필요 없다.
+
+- `/var/www/lemon-lists` 는 이 저장소의 **git clone** 이다 (예전엔 그냥 복사된 파일 더미였다)
+- 배포 스크립트: `/usr/local/bin/lemon-deploy.sh` — `git pull --ff-only` 를 돌리고 로그를 남긴다
+  - `--ff-only` 라서 **서버에서 파일을 직접 고쳐두면 pull 이 멈춘다.** 서버에서 직접 수정하지 말 것
+- 크론: `0 5 * * *` (매일 05:00). keepalive(04:00)와 한 시간 차이를 둠
+- 로그: `/var/log/lemon-deploy.log`
+- 즉시 반영이 필요하면 서버에서 `sudo /usr/local/bin/lemon-deploy.sh`
+
+실제로 커밋을 올려 서버가 받아오는 것까지 확인함(`Updating 151811a..1706273`).
+
+**내부 문서는 웹에서 차단되어 있다.** `/root/server/deploy/lemon-lists/app.inc` 끝에
+`.md` 파일과 `.git` 경로를 `deny all` 로 막아두었다. 검증: `CLAUDE.md`/`README.md`/`.git/config`
+→ 403, 앱·`manifest.json`·`sw.js`·`icon.svg` → 200.
 
 ### 주소 변천 (2026-12-13 정리)
 
