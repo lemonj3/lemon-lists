@@ -52,6 +52,22 @@ insert를 보내기 때문에 Supabase가 통째로 거부한다. 과거에 실�
     전용이라 그 주소로 들어가면 브라우저 경고가 뜬다. 쓰지 않는 게 맞다.
   - 인증서는 Let's Encrypt. 자동 갱신 설정 여부는 미확인.
 
+## VPS 접속 (cafe24 Hermes Agent VPS 호스팅 Lite, Ubuntu 24.04)
+
+```
+ssh root@<IP>        # IP 는 cafe24 관리 페이지 또는 lemon.func.co.kr DNS 조회로 확인
+```
+
+- 서버 이름 `heyant3`. 접속하면 **커스텀 메뉴**가 먼저 뜬다 — 그냥 엔터(기본 4 = 일반 터미널)
+- 웹 파일 위치: `/var/www/lemon-lists` (index.html, sw.js, manifest.json, icon.svg, README.md)
+  - 같은 서버에 `/var/www/lemonj`, `/var/www/html`, `/var/www/letsencrypt` 도 있다
+- 서버 반영은 **수동**. 자동 배포 설정 안 되어 있음
+- 사용자는 리눅스 초보다. 명령어를 줄 때 **무슨 뜻인지 풀어서 설명**하고,
+  보기만 하는 명령어(`ls`, `cat`, `pwd`)와 바꾸는 명령어를 구분해 알려줄 것
+- 한글 입력 상태로 비밀번호를 치면 조용히 실패한다(실제로 겪음). SSH 로그인이 안 되면 한/영부터 확인
+
+> 개선 여지: 지금은 비밀번호 로그인. SSH 키 방식으로 바꾸면 더 안전하다. 아직 안 함.
+
 ## 데이터 — Supabase
 
 프로젝트 `stbhvcfubdhzwbdzeyvu`, 테이블 `todos`.
@@ -77,8 +93,22 @@ body                         -- 메모 본문
 - 복구 확인: REST에 `select=id&limit=0` + `Prefer: count=exact` 로 요청하면
   `206` 과 `Content-Range: */N` 이 온다 (N = 항목 수)
 
-근본 해결(VPS 크론으로 매일 깨우기)은 **아직 적용 안 됨.** 사용자에게 다시 권할 것.
-적용하려면 VPS에 SSH로 들어가 아래 세 덩어리를 차례로 실행한다.
+**근본 해결: 2026-12-13 적용 완료.** VPS에서 매일 04:00에 Supabase를 한 번 호출해
+"사용 중"으로 인식시킨다. 적용 직후 수동 실행에서 `HTTP 200` 확인함.
+
+- 스크립트: `/usr/local/bin/supabase-keepalive.sh`
+- 크론: `0 4 * * * /usr/local/bin/supabase-keepalive.sh` (root crontab)
+- 로그: `/var/log/supabase-keepalive.log` — 하루 한 줄씩 `날짜 HTTP 200` 이 쌓인다
+
+**확인 방법** — VPS에 SSH로 들어가 `cat /var/log/supabase-keepalive.log`.
+매일 한 줄씩 200이 찍혀 있으면 정상.
+
+⚠️ **아직 검증 중.** Supabase가 REST 요청을 "활동"으로 쳐주는지는 공식 확인된 바 없다.
+로그에 매일 200이 찍히는데도 또 멈춘다면 다른 방법을 찾아야 한다
+(예: 쓰기 작업을 포함시키기, 또는 유료 플랜).
+2027년 1월쯤 한 번 멈췄는지 확인해볼 것.
+
+재설치가 필요하면 아래 세 덩어리를 차례로 실행한다.
 
 ```bash
 # 1) 깨우는 스크립트
