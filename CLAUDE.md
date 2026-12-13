@@ -46,16 +46,43 @@ insert를 보내기 때문에 Supabase가 통째로 거부한다. 과거에 실�
 
 ## 배포 (같은 코드, 두 곳)
 
-- **GitHub Pages** — https://lemonj3.github.io/lemon-lists/ (main 푸시하면 자동)
-- **VPS** — https://lemon.func.co.kr (nginx 1.24.0 / Ubuntu, 수동 반영)
-  - `heyant3.mycafe24.com` 도 같은 서버를 가리키지만 SSL 인증서가 `lemon.func.co.kr`
-    전용이라 그 주소로 들어가면 브라우저 경고가 뜬다. 쓰지 않는 게 맞다.
-  - 인증서는 Let's Encrypt. 자동 갱신 설정 여부는 미확인.
+**1) GitHub Pages — https://lemonj3.github.io/lemon-lists/** ← 사용자가 실제로 쓰는 주소
+
+main 에 푸시하면 자동 반영. 휴대폰 PWA도 여기서 설치한 것. **사실상 이쪽이 운영 환경이다.**
+
+**2) VPS — https://heyant3.mycafe24.com** (nginx 1.24.0 / Ubuntu, **수동 반영**)
+
+- 코드를 고쳐도 **VPS는 자동으로 안 바뀐다.** 손으로 파일을 복사해야 한다.
+  현재 올라간 것은 2026-10-05 복사본(내용은 동일, index.html 이 그 뒤로 안 바뀌어서)
+- 자동 배포는 설정되어 있지 않다
+
+### 주소 변천 (2026-12-13 정리)
+
+예전엔 `lemon.func.co.kr` 를 썼는데, **`func.co.kr` 은 서버를 세팅해준 제3자의 도메인**이다.
+12월 초 그쪽 설정이 바뀌면서 `lemon.func.co.kr` 이 이 서버를 더 이상 가리키지 않게 되었다
+(현재 180.70.116.28 로 향하며 응답하지 않음).
+
+그래서 **cafe24 가 제공하는 자기 도메인 `heyant3.mycafe24.com` 으로 독립**시켰다.
+
+- `heyant3.mycafe24.com` 용 Let's Encrypt 인증서 발급 (만료 2027-03-13, **자동 갱신 설정됨**)
+- nginx 설정(`/etc/nginx/sites-enabled/lemon-lists.conf`)의 `server_name` 과
+  `ssl_certificate` 경로를 전부 이 도메인으로 교체
+- 원본 백업: `/root/lemon-lists.conf.backup`
+- 외부에서 검증 완료: 인증서 주체 `CN=heyant3.mycafe24.com`, HTTP 200, http→https 리디렉션 정상
+
+남아 있는 구 인증서 `lemon.func.co.kr`(2027-01-03 만료)와 `lemonj.func.co.kr` 은
+남의 도메인용이라 갱신에 실패할 것이다. 그냥 두거나 나중에 정리하면 된다.
+
+인증서 발급은 **webroot 방식**을 쓴다 (certbot 의 nginx 플러그인은 설치되어 있지 않음):
+
+```bash
+sudo certbot certonly --webroot -w /var/www/letsencrypt -d <도메인>
+```
 
 ## VPS 접속 (cafe24 Hermes Agent VPS 호스팅 Lite, Ubuntu 24.04)
 
 ```
-ssh root@<IP>        # IP 는 cafe24 관리 페이지 또는 lemon.func.co.kr DNS 조회로 확인
+ssh root@<IP>        # IP 는 cafe24 관리 페이지 또는 heyant3.mycafe24.com DNS 조회로 확인
 ```
 
 - 서버 이름 `heyant3`. 접속하면 **커스텀 메뉴**가 먼저 뜬다 — 그냥 엔터(기본 4 = 일반 터미널)
